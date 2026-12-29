@@ -11,6 +11,7 @@ export interface CashSession {
   id: string; status: string; openingAmount: string | number; openedAt: string;
   expectedAmount?: string | number; varianceAmount?: string | number;
 }
+export interface StockMovement { id: string; type: string; quantity: string | number; reason?: string | null; reference?: string | null; occurredAt: string; product?: { name: string }; }
 export interface Sale {
   id: string; receiptNumber: string; total: string | number; createdAt: string;
   items: Array<{ productName: string; quantity: string | number; lineTotal: string | number }>;
@@ -26,6 +27,9 @@ export class ApiService {
   }
   products(siteId: string): Observable<Product[]> {
     return this.http.get<Product[]>(`${this.baseUrl}/products?siteId=${encodeURIComponent(siteId)}`, { headers: this.headers });
+  }
+  movements(siteId: string): Observable<StockMovement[]> {
+    return this.http.get<StockMovement[]>(`${this.baseUrl}/stock/movements?siteId=${encodeURIComponent(siteId)}`, { headers: this.headers });
   }
   sessions(siteId: string): Observable<CashSession[]> {
     return this.http.get<CashSession[]>(`${this.baseUrl}/cash/sessions?siteId=${encodeURIComponent(siteId)}`, { headers: this.headers });
