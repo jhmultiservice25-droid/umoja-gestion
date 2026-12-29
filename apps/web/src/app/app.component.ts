@@ -72,7 +72,7 @@ type PaymentMethod = 'CASH' | 'MOBILE_MONEY' | 'CARD' | 'BANK_TRANSFER';
           <div class="pos-layout">
             <section class="panel product-picker">
               <div class="picker-head"><div><h2>Catalogue</h2><p class="muted">Touchez un article pour l'ajouter au panier.</p></div><span class="count-pill">{{ filteredProducts().length }} articles</span></div>
-              <input class="search-input" [(ngModel)]="productSearch" placeholder="⌕  Rechercher un produit ou une référence…">
+              <input class="search-input" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" placeholder="⌕  Rechercher un produit ou une référence…">
               <div class="product-grid">
                 @for (product of filteredProducts(); track product.id) {
                   <button class="product-tile" [disabled]="stockFor(product)<=0" (click)="addToCart(product)">
@@ -106,7 +106,7 @@ type PaymentMethod = 'CASH' | 'MOBILE_MONEY' | 'CARD' | 'BANK_TRANSFER';
           <section class="page-heading"><div><span class="eyebrow">INVENTAIRE</span><h1>Produits & stocks</h1><p class="muted">Gérez votre catalogue et suivez les quantités disponibles.</p></div><button class="primary" (click)="showProductForm.set(!showProductForm())">＋ Nouveau produit</button></section>
           <section class="panel content">
             @if (showProductForm()) { <div class="form-grid"><label>Référence<input [(ngModel)]="newSku"></label><label>Nom du produit<input [(ngModel)]="newName"></label><label>Prix d'achat<input type="number" min="0" [(ngModel)]="newPurchase"></label><label>Prix de vente<input type="number" min="0" [(ngModel)]="newSelling"></label><label>Stock initial<input type="number" min="0" [(ngModel)]="newQuantity"></label><button class="primary" (click)="addProduct()">Enregistrer le produit</button></div> }
-            <div class="section-heading"><div><h2>Catalogue produits</h2><p class="muted">{{ products().length }} produit(s) enregistré(s).</p></div><input class="compact-search" [(ngModel)]="productSearch" placeholder="Rechercher…"></div>
+            <div class="section-heading"><div><h2>Catalogue produits</h2><p class="muted">{{ products().length }} produit(s) enregistré(s).</p></div><input class="compact-search" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" placeholder="Rechercher…"></div>
             <div class="table-wrap"><table><thead><tr><th>Référence</th><th>Produit</th><th>Prix d'achat</th><th>Prix de vente</th><th>Stock</th><th>État</th></tr></thead><tbody>
               @for (product of filteredProducts(); track product.id) { <tr><td>{{ product.sku }}</td><td><strong>{{ product.name }}</strong></td><td>{{ product.purchasePrice | number:'1.2-2' }}</td><td>{{ product.sellingPrice | number:'1.2-2' }}</td><td>{{ stockFor(product) }} {{ product.unit }}</td><td><span class="stock-state" [class.low]="stockFor(product)<=5">{{ stockFor(product)<=5 ? 'Stock faible' : 'Disponible' }}</span></td></tr> }
               @empty { <tr><td colspan="6" class="empty">Aucun produit trouvé.</td></tr> }
@@ -150,7 +150,7 @@ export class AppComponent {
   tab = signal<'dashboard'|'products'|'sales'|'cash'>('dashboard');
   setupVisible = signal(true);
   showProductForm = signal(false);
-  productSearch = '';
+  productSearch = signal('');
   paymentMethod: PaymentMethod = 'CASH';
   cashReceived = 0;
   newSku = ''; newName = ''; newPurchase = 0; newSelling = 0; newQuantity = 0;
@@ -159,7 +159,7 @@ export class AppComponent {
 
   activeSession = computed(() => this.sessions().find((s) => s.status === 'OPEN') ?? null);
   filteredProducts = computed(() => {
-    const query = this.productSearch.trim().toLocaleLowerCase();
+    const query = this.productSearch().trim().toLocaleLowerCase();
     return this.products().filter((p) => !query || p.name.toLocaleLowerCase().includes(query) || p.sku.toLocaleLowerCase().includes(query));
   });
   cartTotal = computed(() => this.cart().reduce((sum, line) => sum + Number(line.product.sellingPrice) * line.quantity, 0));
