@@ -6,10 +6,11 @@
   "scripts": {
     "dev:api": "pnpm --filter @umoja/api start:dev",
     "dev:web": "pnpm --filter @umoja/web start",
-    "build": "pnpm -r build",
-    "lint": "pnpm -r lint",
+    "build": "pnpm --filter @umoja/api build && pnpm --filter @umoja/web build",
     "db:generate": "pnpm --filter @umoja/api prisma:generate",
-    "db:validate": "pnpm --filter @umoja/api prisma:validate",\n    "db:migrate": "pnpm --filter @umoja/api prisma:migrate",\n    "db:seed": "pnpm --filter @umoja/api prisma:seed"
+    "db:validate": "pnpm --filter @umoja/api prisma:validate",
+    "db:migrate": "pnpm --filter @umoja/api prisma:migrate",
+    "db:seed": "pnpm --filter @umoja/api prisma:seed"
   },
   "engines": { "node": ">=22.0.0" }
 }
