@@ -9,7 +9,7 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "db:generate": "pnpm --filter @umoja/api prisma:generate",
-    "db:validate": "pnpm --filter @umoja/api prisma:validate"
+    "db:validate": "pnpm --filter @umoja/api prisma:validate",\n    "db:migrate": "pnpm --filter @umoja/api prisma:migrate",\n    "db:seed": "pnpm --filter @umoja/api prisma:seed"
   },
   "engines": { "node": ">=22.0.0" }
 }
