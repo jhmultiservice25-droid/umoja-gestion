@@ -8,7 +8,7 @@
     "start:dev": "nest start --watch",
     "lint": "eslint \"src/**/*.ts\"",
     "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma",
-    "prisma:validate": "prisma validate --schema ../../prisma/schema.prisma"
+    "prisma:validate": "prisma validate --schema ../../prisma/schema.prisma",\n    "prisma:migrate": "prisma migrate dev --schema ../../prisma/schema.prisma",\n    "prisma:seed": "tsx ../../prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.1.0",
@@ -28,7 +28,7 @@
     "@types/express": "5.0.3",
     "@types/node": "24.0.10",
     "eslint": "9.31.0",
-    "prisma": "6.16.2",
+    "prisma": "6.16.2",\n    "tsx": "4.20.3",
     "ts-node": "10.9.2",
     "typescript": "5.8.3"
   }
