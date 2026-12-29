@@ -1,7 +1,7 @@
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ApiService, CashSession, Product, Sale } from './api.service';
+import { ApiService, CashSession, Product, Sale, StockMovement } from './api.service';
 
 @Component({
   selector: 'umoja-root',
@@ -60,6 +60,18 @@ import { ApiService, CashSession, Product, Sale } from './api.service';
               <tr><td>{{ product.sku }}</td><td>{{ product.name }}</td><td>{{ product.sellingPrice | number:'1.2-2' }}</td><td>{{ stockFor(product) }}</td></tr>
             } @empty { <tr><td colspan="4" class="empty">Aucun produit chargé. Vérifiez les identifiants et l'API.</td></tr> }
           </tbody></table></div>
+          <h3>Ajustement de stock</h3>
+          <div class="form-grid">
+            <label>Produit<select [(ngModel)]="stockProductId"><option value="">Sélectionner</option>@for (p of products(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }</select></label>
+            <label>Variation (+ entrée / − sortie)<input type="number" step="0.01" [(ngModel)]="stockDelta"></label>
+            <label>Motif<input [(ngModel)]="stockReason" placeholder="Réception, casse, correction…"></label>
+            <button (click)="adjustStock()">Enregistrer le mouvement</button>
+          </div>
+          <h3>Derniers mouvements de stock</h3>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Produit</th><th>Type</th><th>Quantité</th><th>Motif</th></tr></thead><tbody>
+            @for (movement of movements(); track movement.id) { <tr><td>{{ movement.occurredAt | date:'short' }}</td><td>{{ movement.product?.name ?? '—' }}</td><td>{{ movement.type }}</td><td>{{ movement.quantity }}</td><td>{{ movement.reason ?? '—' }}</td></tr> }
+            @empty { <tr><td colspan="5" class="empty">Aucun mouvement de stock.</td></tr> }
+          </tbody></table></div>
         </section>
       }
 
@@ -107,6 +119,7 @@ export class AppComponent {
   siteId = localStorage.getItem('umoja.siteId') ?? '';
   userId = localStorage.getItem('umoja.userId') ?? '';
   products = signal<Product[]>([]);
+  movements = signal<StockMovement[]>([]);
   sales = signal<Sale[]>([]);
   sessions = signal<CashSession[]>([]);
   message = signal('');
@@ -114,6 +127,7 @@ export class AppComponent {
   tab = signal<'products'|'sales'|'cash'>('products');
   showProductForm = signal(false);
   newSku = ''; newName = ''; newPurchase = 0; newSelling = 0; newQuantity = 0;
+  stockProductId = ''; stockDelta = 0; stockReason = '';
   saleProductId = ''; saleQuantity = 1; amountPaid = 0;
   openingAmount = 0; countedAmount = 0;
 
@@ -127,6 +141,7 @@ export class AppComponent {
   refresh() {
     if (!this.organizationId || !this.siteId) { this.notice('Renseignez les identifiants de développement.', true); return; }
     this.api.products(this.siteId).subscribe({ next: (v) => this.products.set(v), error: (e) => this.notice(e.error?.message ?? 'Erreur de chargement des produits.', true) });
+    this.api.movements(this.siteId).subscribe({ next: (v) => this.movements.set(v), error: (e) => this.notice(e.error?.message ?? 'Erreur de chargement des mouvements.', true) });
     this.api.sessions(this.siteId).subscribe({ next: (v) => this.sessions.set(v), error: (e) => this.notice(e.error?.message ?? 'Erreur de chargement de la caisse.', true) });
     this.api.sales(this.siteId).subscribe({ next: (v) => this.sales.set(v), error: (e) => this.notice(e.error?.message ?? 'Erreur de chargement des ventes.', true) });
   }
@@ -134,6 +149,11 @@ export class AppComponent {
   addProduct() {
     this.api.createProduct({ siteId: this.siteId, sku: this.newSku, name: this.newName, purchasePrice: this.newPurchase, sellingPrice: this.newSelling, openingQuantity: this.newQuantity })
       .subscribe({ next: () => { this.notice('Produit créé.'); this.showProductForm.set(false); this.newSku=''; this.newName=''; this.refresh(); }, error: (e) => this.notice(e.error?.message ?? 'Création impossible.', true) });
+  }
+  adjustStock() {
+    if (!this.stockProductId || !this.stockDelta || !this.stockReason.trim()) return;
+    this.api.adjustStock({ siteId: this.siteId, productId: this.stockProductId, quantityDelta: this.stockDelta, reason: this.stockReason })
+      .subscribe({ next: () => { this.notice('Mouvement de stock enregistré.'); this.stockDelta=0; this.stockReason=''; this.refresh(); }, error: (e) => this.notice(e.error?.message ?? 'Ajustement impossible.', true) });
   }
   openCash() {
     this.api.openCash({ siteId: this.siteId, openingAmount: this.openingAmount, openedById: this.userId })
