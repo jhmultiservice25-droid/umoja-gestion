@@ -24,12 +24,12 @@ export class SalesService {
 
       const lines: Array<{ productId: string; productName: string; quantity: number; unitPrice: number; lineTotal: number }> = [];
       for (const item of dto.items) {
-        const product = await tx.product.findFirst({ where: { id: item.productId, organizationId, isActive: true } });
+        const product = await tx.product.findFirst({ where: { id: productId, organizationId, isActive: true } });
         if (!product) throw new NotFoundException(`Produit introuvable : ${item.productId}`);
         const balance = await tx.inventoryBalance.findFirst({ where: { organizationId, siteId: dto.siteId, productId: product.id } });
-        if (!balance || Number(balance.quantity) < item.quantity) throw new BadRequestException(`Stock insuffisant pour ${product.name}.`);
+        if (!balance || Number(balance.quantity) < quantity) throw new BadRequestException(`Stock insuffisant pour ${product.name}.`);
         const unitPrice = Number(product.sellingPrice);
-        lines.push({ productId: product.id, productName: product.name, quantity: item.quantity, unitPrice, lineTotal: Math.round(unitPrice * item.quantity * 100) / 100 });
+        lines.push({ productId: product.id, productName: product.name, quantity, unitPrice, lineTotal: Math.round(unitPrice * quantity * 100) / 100 });
       }
 
       const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
