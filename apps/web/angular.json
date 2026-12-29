@@ -28,7 +28,7 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": { "buildTarget": "umoja-web:build:production" },
-            "development": { "buildTarget": "umoja-web:build:development" }
+            "development": { "buildTarget": "umoja-web:build:development", "proxyConfig": "proxy.conf.json" }
           },
           "defaultConfiguration": "development"
         }
