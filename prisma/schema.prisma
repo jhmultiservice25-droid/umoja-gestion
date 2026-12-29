@@ -38,6 +38,18 @@ enum SyncStatus {
   CONFLICT
 }
 
+enum SaleStatus {
+  COMPLETED
+  VOIDED
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_MONEY
+  CARD
+  BANK_TRANSFER
+}
+
 enum CashSessionStatus {
   OPEN
   CLOSED
@@ -59,6 +71,7 @@ model Organization {
   cashSessions CashSession[]
   auditEvents AuditEvent[]
   syncOperations SyncOperation[]
+  sales       Sale[]
 }
 
 model User {
@@ -101,6 +114,7 @@ model Site {
   movements      StockMovement[]
   cashSessions   CashSession[]
   syncOperations SyncOperation[]
+  sales          Sale[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, code])
@@ -123,6 +137,7 @@ model Product {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   balances       InventoryBalance[]
   movements      StockMovement[]
+  saleItems      SaleItem[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, sku])
@@ -184,6 +199,9 @@ model CashSession {
   organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   site              Site              @relation(fields: [organizationId, siteId], references: [organizationId, id], onDelete: Restrict)
 
+  sales             Sale[]
+
+  @@unique([organizationId, id])
   @@index([organizationId, siteId, status])
 }
 
@@ -224,4 +242,46 @@ model SyncOperation {
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, status, receivedAt])
   @@index([deviceId, occurredAt])
+}
+
+model Sale {
+  id                String        @id @default(uuid()) @db.Uuid
+  organizationId    String        @db.Uuid
+  siteId            String        @db.Uuid
+  cashSessionId     String        @db.Uuid
+  receiptNumber     String
+  status            SaleStatus    @default(COMPLETED)
+  subtotal          Decimal       @db.Decimal(18, 2)
+  discountAmount    Decimal       @default(0) @db.Decimal(18, 2)
+  total             Decimal       @db.Decimal(18, 2)
+  paymentMethod     PaymentMethod @default(CASH)
+  amountPaid        Decimal       @db.Decimal(18, 2)
+  changeAmount      Decimal       @default(0) @db.Decimal(18, 2)
+  createdById       String?       @db.Uuid
+  createdAt         DateTime      @default(now())
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  site              Site          @relation(fields: [organizationId, siteId], references: [organizationId, id], onDelete: Restrict)
+  cashSession       CashSession   @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict)
+  items             SaleItem[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, receiptNumber])
+  @@index([organizationId, siteId, createdAt])
+  @@index([organizationId, cashSessionId, status])
+}
+
+model SaleItem {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  saleId         String       @db.Uuid
+  productId      String       @db.Uuid
+  productName    String
+  quantity       Decimal      @db.Decimal(18, 4)
+  unitPrice      Decimal      @db.Decimal(18, 2)
+  lineTotal      Decimal      @db.Decimal(18, 2)
+  sale           Sale         @relation(fields: [organizationId, saleId], references: [organizationId, id], onDelete: Restrict)
+  product        Product      @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, saleId])
+  @@index([organizationId, productId])
 }
