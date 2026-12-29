@@ -10,8 +10,17 @@ async function main() {
   await prisma.organization.upsert({
     where: { id: organizationId },
     update: {},
-    create: { id: organizationId, name: 'UMOJA Démo', slug: 'umoja-demo' },
+    create: { id: organizationId, name: 'UMOJA Démo', slug: 'umoja-demo', businessType: 'MIXED' },
   });
+  const defaultModules = ['CATALOG', 'INVENTORY', 'SALES', 'CASH', 'CUSTOMERS', 'SUPPLIERS', 'PURCHASES', 'EXPENSES', 'REPORTS', 'TABLE_SERVICE', 'KITCHEN'] as const;
+  for (const key of defaultModules) {
+    await prisma.organizationModule.upsert({
+      where: { organizationId_key: { organizationId, key } },
+      update: {},
+      create: { organizationId, key, enabled: true },
+    });
+  }
+
   await prisma.site.upsert({
     where: { organizationId_code: { organizationId, code: 'KIN-01' } },
     update: {},
