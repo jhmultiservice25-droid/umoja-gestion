@@ -1,5 +1,5 @@
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, CashSession, Product, Sale } from './api.service';
 
@@ -117,7 +117,7 @@ export class AppComponent {
   saleProductId = ''; saleQuantity = 1; amountPaid = 0;
   openingAmount = 0; countedAmount = 0;
 
-  get activeSession() { return this.sessions().find((s) => s.status === 'OPEN') ?? null; }
+  activeSession = computed(() => this.sessions().find((s) => s.status === 'OPEN') ?? null);
   saveContext() {
     localStorage.setItem('umoja.organizationId', this.organizationId);
     localStorage.setItem('umoja.siteId', this.siteId);
