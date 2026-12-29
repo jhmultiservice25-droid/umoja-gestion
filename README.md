@@ -41,7 +41,7 @@ La stratégie offline sera conçue explicitement : stockage local, identifiants 
 
 ## État du projet
 
-Phase initiale : fondations du dépôt et définition du socle technique. Aucune donnée réelle de client ni aucun secret ne doit être ajouté au dépôt.
+Le périmètre produit et le modèle de profils métier sont définis. La première version cible les commerces et la restauration; l'architecture de synchronisation retenue est Local Hub + Cloud. L'implémentation et les tests restent progressifs. Aucune donnée réelle de client ni aucun secret ne doit être ajouté au dépôt.
 
 ## Développement
 
