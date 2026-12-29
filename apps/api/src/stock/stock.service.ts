@@ -29,9 +29,21 @@ export class StockService {
         where: { organizationId, siteId: dto.siteId, productId: dto.productId },
       });
       if (!balance) throw new NotFoundException('Stock introuvable pour ce produit et cet établissement.');
-      const next = Number(balance.quantity) + dto.quantityDelta;
-      if (next < 0) throw new BadRequestException('Stock insuffisant : ajustement refusé.');
-      await tx.inventoryBalance.update({ where: { id: balance.id }, data: { quantity: next } });
+
+      const changed = dto.quantityDelta > 0
+        ? await tx.inventoryBalance.updateMany({
+            where: { organizationId, siteId: dto.siteId, productId: dto.productId },
+            data: { quantity: { increment: dto.quantityDelta } },
+          })
+        : await tx.inventoryBalance.updateMany({
+            where: {
+              organizationId, siteId: dto.siteId, productId: dto.productId,
+              quantity: { gte: Math.abs(dto.quantityDelta) },
+            },
+            data: { quantity: { decrement: Math.abs(dto.quantityDelta) } },
+          });
+      if (changed.count !== 1) throw new BadRequestException('Stock insuffisant : ajustement refusé.');
+
       return tx.stockMovement.create({
         data: {
           organizationId, siteId: dto.siteId, productId: dto.productId,
@@ -39,6 +51,6 @@ export class StockService {
           quantity: dto.quantityDelta, reason: dto.reason, reference: dto.reference,
         },
       });
-    });
+    }, { isolationLevel: 'Serializable' });
   }
 }
