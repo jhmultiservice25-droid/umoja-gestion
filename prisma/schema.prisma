@@ -56,11 +56,33 @@ enum CashSessionStatus {
   REVIEW_REQUIRED
 }
 
+enum BusinessType {
+  RETAIL
+  RESTAURANT
+  MIXED
+}
+
+enum OrganizationModuleKey {
+  CATALOG
+  INVENTORY
+  SALES
+  CASH
+  CUSTOMERS
+  SUPPLIERS
+  PURCHASES
+  EXPENSES
+  REPORTS
+  TABLE_SERVICE
+  KITCHEN
+  FISCAL_INVOICING
+}
+
 model Organization {
   id          String       @id @default(uuid()) @db.Uuid
   name        String
   slug        String       @unique
   isActive    Boolean      @default(true)
+  businessType BusinessType @default(RETAIL)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
@@ -72,6 +94,7 @@ model Organization {
   auditEvents AuditEvent[]
   syncOperations SyncOperation[]
   sales       Sale[]
+  modules     OrganizationModule[]
 }
 
 model User {
@@ -284,4 +307,18 @@ model SaleItem {
 
   @@index([organizationId, saleId])
   @@index([organizationId, productId])
+}
+
+model OrganizationModule {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  key            OrganizationModuleKey
+  enabled        Boolean               @default(true)
+  settings       Json?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, key])
+  @@index([organizationId, enabled])
 }
