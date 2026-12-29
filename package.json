@@ -12,5 +12,10 @@
     "db:migrate": "pnpm --filter @umoja/api prisma:migrate",
     "db:seed": "pnpm --filter @umoja/api prisma:seed"
   },
-  "engines": { "node": ">=22.0.0" }
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "prisma": "6.16.2"
+  }
 }
