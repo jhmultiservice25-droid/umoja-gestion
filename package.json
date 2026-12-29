@@ -1,0 +1,15 @@
+{
+  "name": "umoja-gestion",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.0.0",
+  "scripts": {
+    "dev:api": "pnpm --filter @umoja/api start:dev",
+    "dev:web": "pnpm --filter @umoja/web start",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "db:generate": "pnpm --filter @umoja/api prisma:generate",
+    "db:validate": "pnpm --filter @umoja/api prisma:validate"
+  },
+  "engines": { "node": ">=22.0.0" }
+}
