@@ -41,5 +41,5 @@ test('registration rate limit rejects attempts after the configured threshold', 
   const guard = new AuthRateLimitGuard();
   const context = requestContext('198.51.100.202', '/register');
   for (let i = 0; i < 3; i += 1) assert.equal(guard.canActivate(context), true);
-  assert.throws(() => guard.canActivate(context), TooManyRequestsException);
+  assert.throws(() => guard.canActivate(context), (error: unknown) => error instanceof HttpException && error.getStatus() === 429);
 });
