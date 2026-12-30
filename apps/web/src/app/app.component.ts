@@ -13,13 +13,19 @@ import { ApiService, CashSession, Product, Sale, StockMovement } from './api.ser
       <main class="auth-page">
         <section class="panel content" style="max-width:440px;margin:10vh auto">
           <p class="eyebrow">UMOJA GESTION</p>
-          <h1>Connexion sécurisée</h1>
-          <p class="muted">Connectez-vous avec votre compte pour accéder à votre organisation.</p>
-          <form (ngSubmit)="login()">
+          <h1>{{ registerMode() ? 'Créer votre espace' : 'Connexion sécurisée' }}</h1>
+          <p class="muted">{{ registerMode() ? 'Créez votre compte et votre première organisation.' : 'Connectez-vous avec votre compte pour accéder à votre organisation.' }}</p>
+          <form (ngSubmit)="submitAuthentication()">
             <div class="form-grid">
+              @if (registerMode()) {
+                <label>Nom complet<input name="displayName" [(ngModel)]="displayName" required minlength="2"></label>
+                <label>Nom de l'organisation<input name="organizationName" [(ngModel)]="organizationName" required minlength="2"></label>
+                <label>Identifiant de l'organisation<input name="organizationSlug" [(ngModel)]="organizationSlug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="exemple-ma-boutique"></label>
+              }
               <label>Adresse e-mail<input type="email" name="email" [(ngModel)]="email" required autocomplete="username"></label>
-              <label>Mot de passe<input type="password" name="password" [(ngModel)]="password" required autocomplete="current-password"></label>
-              <button type="submit" [disabled]="loggingIn()">{{ loggingIn() ? 'Connexion…' : 'Se connecter' }}</button>
+              <label>Mot de passe<input type="password" name="password" [(ngModel)]="password" required [minlength]="registerMode() ? 12 : 1" autocomplete="current-password"></label>
+              <button type="submit" [disabled]="loggingIn()">{{ loggingIn() ? 'Veuillez patienter…' : (registerMode() ? 'Créer mon compte' : 'Se connecter') }}</button>
+              <button type="button" class="secondary" (click)="registerMode.set(!registerMode())">{{ registerMode() ? 'J’ai déjà un compte' : 'Créer un compte' }}</button>
             </div>
           </form>
           @if (message()) { <div class="notice" [class.error]="isError()">{{ message() }}</div> }
@@ -141,6 +147,10 @@ export class AppComponent {
   siteId = localStorage.getItem('umoja.siteId') ?? '';
   email = '';
   password = '';
+  displayName = '';
+  organizationName = '';
+  organizationSlug = '';
+  registerMode = signal(false);
   authenticated = signal(false);
   loggingIn = signal(false);
   organizations = signal<Array<{ id: string; name: string; slug: string; role: string }>>([]);
@@ -158,10 +168,13 @@ export class AppComponent {
   openingAmount = 0; countedAmount = 0;
 
   activeSession = computed(() => this.sessions().find((s) => s.status === 'OPEN') ?? null);
-  login() {
+  submitAuthentication() {
     if (!this.email.trim() || !this.password) return;
     this.loggingIn.set(true);
-    this.api.login({ email: this.email.trim(), password: this.password }).subscribe({
+    const request = this.registerMode()
+      ? this.api.register({ email: this.email.trim(), password: this.password, displayName: this.displayName.trim(), organizationName: this.organizationName.trim(), organizationSlug: this.organizationSlug.trim().toLowerCase() })
+      : this.api.login({ email: this.email.trim(), password: this.password });
+    request.subscribe({
       next: (result) => {
         const firstOrganization = result.organizations[0];
         if (!firstOrganization) { this.notice('Aucune organisation active associée à ce compte.', true); this.loggingIn.set(false); return; }
