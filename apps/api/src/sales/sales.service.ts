@@ -98,7 +98,7 @@ export class SalesService {
           data: {
             organizationId, siteId: dto.siteId, productId: line.productId,
             type: 'SALE', quantity: -line.quantity, unitCost: line.unitCost,
-            reference: receiptNumber, reason: 'Sortie automatique liée à une vente',
+            reference: receiptNumber, reason: 'Sortie automatique liée à une vente', createdById: userId,
           },
         });
       }
