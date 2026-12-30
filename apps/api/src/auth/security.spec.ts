@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HttpException, ExecutionContext } from '@nestjs/common';
+import { HttpException, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { AuthGuard } from './auth.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { hashPassword, verifyPassword } from './password';
 import { signAccessToken, verifyAccessToken } from './token';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
@@ -42,4 +44,77 @@ test('registration rate limit rejects attempts after the configured threshold', 
   const context = requestContext('198.51.100.202', '/register');
   for (let i = 0; i < 3; i += 1) assert.equal(guard.canActivate(context), true);
   assert.throws(() => guard.canActivate(context), (error: unknown) => error instanceof HttpException && error.getStatus() === 429);
+});
+
+function authContext(token: string, organizationId?: string) {
+  const request: { headers: Record<string, string>; auth?: unknown } = {
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(organizationId ? { 'x-organization-id': organizationId } : {}),
+    },
+  };
+  const context = {
+    switchToHttp: () => ({ getRequest: () => request }),
+  } as unknown as ExecutionContext;
+  return { context, request };
+}
+
+test('tenant guard accepts only an active membership selected by the authenticated user', async () => {
+  const token = signAccessToken('user-1', 0);
+  const prisma = {
+    user: {
+      findFirst: async () => ({
+        id: 'user-1',
+        email: 'owner@example.test',
+        memberships: [
+          { organizationId: 'org-a', role: 'OWNER' },
+          { organizationId: 'org-b', role: 'CASHIER' },
+        ],
+      }),
+    },
+  } as unknown as PrismaService;
+  const guard = new AuthGuard(prisma);
+  const { context, request } = authContext(token, 'org-b');
+  assert.equal(await guard.canActivate(context), true);
+  assert.deepEqual(request.auth, {
+    userId: 'user-1',
+    email: 'owner@example.test',
+    organizationId: 'org-b',
+    role: 'CASHIER',
+  });
+});
+
+test('tenant guard rejects an organization that is not a membership', async () => {
+  const token = signAccessToken('user-1', 0);
+  const prisma = {
+    user: {
+      findFirst: async () => ({
+        id: 'user-1',
+        email: 'owner@example.test',
+        memberships: [{ organizationId: 'org-a', role: 'OWNER' }],
+      }),
+    },
+  } as unknown as PrismaService;
+  const guard = new AuthGuard(prisma);
+  const { context } = authContext(token, 'org-outside');
+  await assert.rejects(() => guard.canActivate(context), UnauthorizedException);
+});
+
+test('tenant guard requires an explicit organization when the user has several memberships', async () => {
+  const token = signAccessToken('user-1', 0);
+  const prisma = {
+    user: {
+      findFirst: async () => ({
+        id: 'user-1',
+        email: 'owner@example.test',
+        memberships: [
+          { organizationId: 'org-a', role: 'OWNER' },
+          { organizationId: 'org-b', role: 'CASHIER' },
+        ],
+      }),
+    },
+  } as unknown as PrismaService;
+  const guard = new AuthGuard(prisma);
+  const { context } = authContext(token);
+  await assert.rejects(() => guard.canActivate(context), UnauthorizedException);
 });
