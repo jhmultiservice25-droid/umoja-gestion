@@ -1,22 +1,28 @@
-import { Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
-import { requireOrganizationId } from '../common/tenant';
+import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../auth/auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/auth.types';
 import { OpenCashDto } from './dto/open-cash.dto';
 import { CloseCashDto } from './dto/close-cash.dto';
 import { CashService } from './cash.service';
 
 @Controller('cash')
+@UseGuards(AuthGuard, RolesGuard)
 export class CashController {
   constructor(private readonly cash: CashService) {}
   @Get('sessions')
-  sessions(@Headers('x-organization-id') org?: string, @Query('siteId') siteId?: string) {
-    return this.cash.sessions(requireOrganizationId(org), siteId);
+  sessions(@Req() request: AuthenticatedRequest, @Query('siteId') siteId?: string) {
+    return this.cash.sessions(request.auth.organizationId, siteId);
   }
   @Post('open')
-  open(@Headers('x-organization-id') org: string | undefined, @Body() dto: OpenCashDto) {
-    return this.cash.open(requireOrganizationId(org), dto);
+  @Roles('OWNER', 'ADMIN', 'MANAGER', 'CASHIER')
+  open(@Req() request: AuthenticatedRequest, @Body() dto: OpenCashDto) {
+    return this.cash.open(request.auth.organizationId, dto, request.auth.userId);
   }
   @Post('close')
-  close(@Headers('x-organization-id') org: string | undefined, @Body() dto: CloseCashDto) {
-    return this.cash.close(requireOrganizationId(org), dto);
+  @Roles('OWNER', 'ADMIN', 'MANAGER', 'CASHIER')
+  close(@Req() request: AuthenticatedRequest, @Body() dto: CloseCashDto) {
+    return this.cash.close(request.auth.organizationId, dto, request.auth.userId);
   }
 }
