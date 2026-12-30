@@ -17,6 +17,6 @@ export class ProductsController {
   @Post()
   @Roles('OWNER', 'ADMIN', 'MANAGER')
   create(@Req() request: AuthenticatedRequest, @Body() dto: CreateProductDto) {
-    return this.products.create(request.auth.organizationId, dto);
+    return this.products.create(request.auth.organizationId, dto, request.auth.userId);
   }
 }
