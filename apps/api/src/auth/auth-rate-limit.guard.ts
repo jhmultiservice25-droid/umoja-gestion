@@ -20,24 +20,24 @@ export class AuthRateLimitGuard implements CanActivate {
     const key = `${isRegistration ? 'register' : 'login'}:${ip}`;
     const now = Date.now();
 
-    const current = AuthRateLimitGuard.attempts.get(key);
-    if (!current || current.resetAt <= now) {
-      AuthRateLimitGuard.attempts.set(key, { count: 1, resetAt: now + windowMs });
-    } else if (current.count >= limit) {
-      throw new TooManyRequestsException('Trop de tentatives. Réessayez plus tard.');
-    } else {
-      current.count += 1;
-    }
-
     AuthRateLimitGuard.requestsSinceCleanup += 1;
     if (AuthRateLimitGuard.requestsSinceCleanup >= 128) {
       AuthRateLimitGuard.requestsSinceCleanup = 0;
       for (const [entryKey, entry] of AuthRateLimitGuard.attempts) {
         if (entry.resetAt <= now) AuthRateLimitGuard.attempts.delete(entryKey);
       }
-      if (AuthRateLimitGuard.attempts.size > 10000) {
-        throw new TooManyRequestsException('Service temporairement limité. Réessayez plus tard.');
-      }
+    }
+
+    const current = AuthRateLimitGuard.attempts.get(key);
+    if (!current && AuthRateLimitGuard.attempts.size >= 10000) {
+      throw new TooManyRequestsException('Service temporairement limité. Réessayez plus tard.');
+    }
+    if (!current || current.resetAt <= now) {
+      AuthRateLimitGuard.attempts.set(key, { count: 1, resetAt: now + windowMs });
+    } else if (current.count >= limit) {
+      throw new TooManyRequestsException('Trop de tentatives. Réessayez plus tard.');
+    } else {
+      current.count += 1;
     }
     return true;
   }
