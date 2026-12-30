@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, TooManyRequestsException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 
 type RequestWithNetwork = {
   ip?: string;
@@ -30,12 +30,12 @@ export class AuthRateLimitGuard implements CanActivate {
 
     const current = AuthRateLimitGuard.attempts.get(key);
     if (!current && AuthRateLimitGuard.attempts.size >= 10000) {
-      throw new TooManyRequestsException('Service temporairement limité. Réessayez plus tard.');
+      throw new HttpException('Service temporairement limité. Réessayez plus tard.', HttpStatus.TOO_MANY_REQUESTS);
     }
     if (!current || current.resetAt <= now) {
       AuthRateLimitGuard.attempts.set(key, { count: 1, resetAt: now + windowMs });
     } else if (current.count >= limit) {
-      throw new TooManyRequestsException('Trop de tentatives. Réessayez plus tard.');
+      throw new TooManyRequestsException('Trop de tentatives. Réessayez plus tard.', HttpStatus.TOO_MANY_REQUESTS);
     } else {
       current.count += 1;
     }
