@@ -16,7 +16,7 @@ export class SalesService {
     });
   }
 
-  async create(organizationId: string, dto: CreateSaleDto) {
+  async create(organizationId: string, dto: CreateSaleDto, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const site = await tx.site.findFirst({ where: { id: dto.siteId, organizationId, isActive: true } });
       if (!site) throw new NotFoundException('Établissement introuvable.');
@@ -73,6 +73,7 @@ export class SalesService {
           discountAmount: discount,
           total,
           paymentMethod: dto.paymentMethod,
+          createdById: userId,
           amountPaid: dto.amountPaid,
           changeAmount: Math.round((dto.amountPaid - total) * 100) / 100,
           items: {
