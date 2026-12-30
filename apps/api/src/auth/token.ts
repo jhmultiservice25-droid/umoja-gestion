@@ -25,7 +25,7 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
     if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return null;
     const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')) as { alg?: string };
     const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as AccessTokenPayload;
-    if (header.alg !== 'HS256' || !payload.sub || !Number.isInteger(payload.ver) || payload.exp <= Math.floor(Date.now() / 1000)) return null;
+    if (header.alg !== 'HS256' || !payload.sub || !Number.isInteger(payload.ver) || !Number.isInteger(payload.iat) || !Number.isInteger(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000) || payload.iat > Math.floor(Date.now() / 1000) + 60) return null;
     return payload;
   } catch { return null; }
 }
