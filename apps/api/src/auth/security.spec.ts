@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TooManyRequestsException, ExecutionContext } from '@nestjs/common';
+import { HttpException, ExecutionContext } from '@nestjs/common';
 import { hashPassword, verifyPassword } from './password';
 import { signAccessToken, verifyAccessToken } from './token';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
@@ -34,7 +34,7 @@ test('login rate limit rejects attempts after the configured threshold', () => {
   const guard = new AuthRateLimitGuard();
   const context = requestContext('198.51.100.201', '/login');
   for (let i = 0; i < 10; i += 1) assert.equal(guard.canActivate(context), true);
-  assert.throws(() => guard.canActivate(context), TooManyRequestsException);
+  assert.throws(() => guard.canActivate(context), (error: unknown) => error instanceof HttpException && error.getStatus() === 429);
 });
 
 test('registration rate limit rejects attempts after the configured threshold', () => {
