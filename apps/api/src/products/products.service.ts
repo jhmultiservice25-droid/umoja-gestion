@@ -14,7 +14,7 @@ export class ProductsService {
     });
   }
 
-  async create(organizationId: string, dto: CreateProductDto) {
+  async create(organizationId: string, dto: CreateProductDto, userId: string) {
     const site = await this.prisma.site.findFirst({ where: { id: dto.siteId, organizationId, isActive: true } });
     if (!site) throw new NotFoundException('Établissement introuvable pour cette organisation.');
     const duplicate = await this.prisma.product.findFirst({ where: { organizationId, sku: dto.sku } });
@@ -31,7 +31,7 @@ export class ProductsService {
       await tx.inventoryBalance.create({ data: { organizationId, siteId: dto.siteId, productId: product.id, quantity } });
       if (quantity > 0) {
         await tx.stockMovement.create({
-          data: { organizationId, siteId: dto.siteId, productId: product.id, type: 'OPENING', quantity, unitCost: dto.purchasePrice, reason: 'Stock initial à la création du produit' },
+          data: { organizationId, siteId: dto.siteId, productId: product.id, type: 'OPENING', quantity, unitCost: dto.purchasePrice, reason: 'Stock initial à la création du produit', createdById: userId },
         });
       }
       return product;
