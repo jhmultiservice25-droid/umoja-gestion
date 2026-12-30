@@ -28,8 +28,7 @@ export async function verifyPassword(password: string, encoded: string): Promise
     const [algorithm, nText, rText, pText, saltText, hashText] = parts;
     const n = Number(nText), r = Number(rText), p = Number(pText);
     if (algorithm !== 'scrypt' || !saltText || !hashText ||
-        !Number.isSafeInteger(n) || n < 2 || (n & (n - 1)) !== 0 ||
-        !Number.isSafeInteger(r) || r < 1 || !Number.isSafeInteger(p) || p < 1) return false;
+        n !== N || r !== R || p !== P) return false;
     const salt = Buffer.from(saltText, 'base64url');
     const expected = Buffer.from(hashText, 'base64url');
     if (salt.length !== 16 || expected.length !== KEY_LENGTH) return false;
