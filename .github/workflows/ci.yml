@@ -41,6 +41,9 @@ jobs:
 
       - name: Build API and web application
         run: pnpm build
+
+      - name: Run authentication security tests
+        run: pnpm test
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/umoja_gestion?schema=public
           JWT_ACCESS_SECRET: ci-only-secret-value-must-be-longer-than-32-characters
