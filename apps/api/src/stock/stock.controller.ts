@@ -21,6 +21,6 @@ export class StockController {
   @Post('adjustments')
   @Roles('OWNER', 'ADMIN', 'MANAGER', 'STOCK_MANAGER')
   adjust(@Req() request: AuthenticatedRequest, @Body() dto: AdjustStockDto) {
-    return this.stock.adjust(request.auth.organizationId, dto);
+    return this.stock.adjust(request.auth.organizationId, dto, request.auth.userId);
   }
 }
