@@ -1,21 +1,26 @@
-import { Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
-import { requireOrganizationId } from '../common/tenant';
+import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../auth/auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/auth.types';
 import { AdjustStockDto } from './dto/adjust-stock.dto';
 import { StockService } from './stock.service';
 
 @Controller('stock')
+@UseGuards(AuthGuard, RolesGuard)
 export class StockController {
   constructor(private readonly stock: StockService) {}
   @Get('balances')
-  balances(@Headers('x-organization-id') org?: string, @Query('siteId') siteId?: string) {
-    return this.stock.balances(requireOrganizationId(org), siteId);
+  balances(@Req() request: AuthenticatedRequest, @Query('siteId') siteId?: string) {
+    return this.stock.balances(request.auth.organizationId, siteId);
   }
   @Get('movements')
-  movements(@Headers('x-organization-id') org?: string, @Query('siteId') siteId?: string) {
-    return this.stock.movements(requireOrganizationId(org), siteId);
+  movements(@Req() request: AuthenticatedRequest, @Query('siteId') siteId?: string) {
+    return this.stock.movements(request.auth.organizationId, siteId);
   }
   @Post('adjustments')
-  adjust(@Headers('x-organization-id') org: string | undefined, @Body() dto: AdjustStockDto) {
-    return this.stock.adjust(requireOrganizationId(org), dto);
+  @Roles('OWNER', 'ADMIN', 'MANAGER', 'STOCK_MANAGER')
+  adjust(@Req() request: AuthenticatedRequest, @Body() dto: AdjustStockDto) {
+    return this.stock.adjust(request.auth.organizationId, dto);
   }
 }
