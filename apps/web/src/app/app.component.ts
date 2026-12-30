@@ -9,6 +9,29 @@ import { ApiService, CashSession, Product, Sale, StockMovement } from './api.ser
   imports: [CommonModule, FormsModule, CurrencyPipe, DatePipe],
   template: `
   <div class="shell">
+    @if (!authenticated()) {
+      <main class="auth-page">
+        <section class="panel content" style="max-width:440px;margin:10vh auto">
+          <p class="eyebrow">UMOJA GESTION</p>
+          <h1>{{ registerMode() ? 'Créer votre espace' : 'Connexion sécurisée' }}</h1>
+          <p class="muted">{{ registerMode() ? 'Créez votre compte et votre première organisation.' : 'Connectez-vous avec votre compte pour accéder à votre organisation.' }}</p>
+          <form (ngSubmit)="submitAuthentication()">
+            <div class="form-grid">
+              @if (registerMode()) {
+                <label>Nom complet<input name="displayName" [(ngModel)]="displayName" required minlength="2"></label>
+                <label>Nom de l'organisation<input name="organizationName" [(ngModel)]="organizationName" required minlength="2"></label>
+                <label>Identifiant de l'organisation<input name="organizationSlug" [(ngModel)]="organizationSlug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="exemple-ma-boutique"></label>
+              }
+              <label>Adresse e-mail<input type="email" name="email" [(ngModel)]="email" required autocomplete="username"></label>
+              <label>Mot de passe<input type="password" name="password" [(ngModel)]="password" required [minlength]="registerMode() ? 12 : 1" autocomplete="current-password"></label>
+              <button type="submit" [disabled]="loggingIn()">{{ loggingIn() ? 'Veuillez patienter…' : (registerMode() ? 'Créer mon compte' : 'Se connecter') }}</button>
+              <button type="button" class="secondary" (click)="registerMode.set(!registerMode())">{{ registerMode() ? 'J’ai déjà un compte' : 'Créer un compte' }}</button>
+            </div>
+          </form>
+          @if (message()) { <div class="notice" [class.error]="isError()">{{ message() }}</div> }
+        </section>
+      </main>
+    } @else {
     <header class="topbar">
       <div class="brand"><span class="mark">U</span><div><strong>UMOJA GESTION</strong><small>La gestion, même hors ligne.</small></div></div>
       <span class="environment">ESPACE DE GESTION · VERSION INITIALE</span>
@@ -21,12 +44,16 @@ import { ApiService, CashSession, Product, Sale, StockMovement } from './api.ser
       </section>
 
       <section class="setup panel">
-        <div><h2>Connexion à votre établissement</h2><p class="muted">Configuration provisoire de développement. Les identifiants seront remplacés par une connexion sécurisée.</p></div>
+        <div><h2>Organisation active</h2><p class="muted">Votre compte est authentifié. Les droits sont vérifiés par l'API.</p></div>
         <div class="setup-grid">
-          <label>ID organisation<input [(ngModel)]="organizationId" placeholder="UUID de l'organisation"></label>
+          <label>Organisation
+            <select [(ngModel)]="organizationId" (ngModelChange)="changeOrganization($event)">
+              @for (org of organizations(); track org.id) { <option [value]="org.id">{{ org.name }} · {{ org.role }}</option> }
+            </select>
+          </label>
           <label>ID établissement<input [(ngModel)]="siteId" placeholder="UUID de l'établissement"></label>
-          <label>ID utilisateur<input [(ngModel)]="userId" placeholder="UUID de l'utilisateur"></label>
-          <button (click)="saveContext()">Enregistrer le contexte</button>
+          <button (click)="saveContext()">Enregistrer l'établissement</button>
+          <button class="secondary" (click)="logout()">Déconnexion</button>
         </div>
       </section>
 
@@ -110,14 +137,23 @@ import { ApiService, CashSession, Product, Sale, StockMovement } from './api.ser
       }
       <footer>UMOJA TECH · Former – Innover – Transformer</footer>
     </main>
+    }
   </div>
   `,
 })
 export class AppComponent {
   private readonly api = inject(ApiService);
-  organizationId = localStorage.getItem('umoja.organizationId') ?? '';
+  organizationId = '';
   siteId = localStorage.getItem('umoja.siteId') ?? '';
-  userId = localStorage.getItem('umoja.userId') ?? '';
+  email = '';
+  password = '';
+  displayName = '';
+  organizationName = '';
+  organizationSlug = '';
+  registerMode = signal(false);
+  authenticated = signal(false);
+  loggingIn = signal(false);
+  organizations = signal<Array<{ id: string; name: string; slug: string; role: string }>>([]);
   products = signal<Product[]>([]);
   movements = signal<StockMovement[]>([]);
   sales = signal<Sale[]>([]);
@@ -132,10 +168,47 @@ export class AppComponent {
   openingAmount = 0; countedAmount = 0;
 
   activeSession = computed(() => this.sessions().find((s) => s.status === 'OPEN') ?? null);
+  submitAuthentication() {
+    if (!this.email.trim() || !this.password) return;
+    this.loggingIn.set(true);
+    const request = this.registerMode()
+      ? this.api.register({ email: this.email.trim(), password: this.password, displayName: this.displayName.trim(), organizationName: this.organizationName.trim(), organizationSlug: this.organizationSlug.trim().toLowerCase() })
+      : this.api.login({ email: this.email.trim(), password: this.password });
+    request.subscribe({
+      next: (result) => {
+        const firstOrganization = result.organizations[0];
+        if (!firstOrganization) { this.notice('Aucune organisation active associée à ce compte.', true); this.loggingIn.set(false); return; }
+        this.organizations.set(result.organizations);
+        this.organizationId = firstOrganization.id;
+        this.api.setSession(result.accessToken, firstOrganization.id);
+        this.authenticated.set(true);
+        this.password = '';
+        this.loggingIn.set(false);
+        this.notice('Connexion réussie.');
+        if (this.siteId) this.refresh();
+      },
+      error: (e) => { this.notice(e.error?.message ?? 'Connexion impossible. Vérifiez vos identifiants.', true); this.loggingIn.set(false); },
+    });
+  }
+  changeOrganization(organizationId: string) {
+    this.organizationId = organizationId;
+    this.api.setOrganization(organizationId);
+    this.products.set([]); this.movements.set([]); this.sales.set([]); this.sessions.set([]);
+    if (this.siteId) this.refresh();
+  }
+  logout() {
+    this.api.logout().subscribe({ complete: () => this.finishLogout(), error: () => this.finishLogout() });
+  }
+  private finishLogout() {
+    this.api.clearSession();
+    this.authenticated.set(false);
+    this.organizations.set([]);
+    this.organizationId = '';
+    this.password = '';
+    this.products.set([]); this.movements.set([]); this.sales.set([]); this.sessions.set([]);
+  }
   saveContext() {
-    localStorage.setItem('umoja.organizationId', this.organizationId);
     localStorage.setItem('umoja.siteId', this.siteId);
-    localStorage.setItem('umoja.userId', this.userId);
     this.refresh();
   }
   refresh() {
@@ -156,7 +229,7 @@ export class AppComponent {
       .subscribe({ next: () => { this.notice('Mouvement de stock enregistré.'); this.stockDelta=0; this.stockReason=''; this.refresh(); }, error: (e) => this.notice(e.error?.message ?? 'Ajustement impossible.', true) });
   }
   openCash() {
-    this.api.openCash({ siteId: this.siteId, openingAmount: this.openingAmount, openedById: this.userId })
+    this.api.openCash({ siteId: this.siteId, openingAmount: this.openingAmount })
       .subscribe({ next: () => { this.notice('Session de caisse ouverte.'); this.refresh(); }, error: (e) => this.notice(e.error?.message ?? 'Ouverture impossible.', true) });
   }
   submitSale() {
@@ -166,7 +239,7 @@ export class AppComponent {
   }
   closeCash() {
     if (!this.activeSession()) return;
-    this.api.closeCash({ sessionId: this.activeSession()!.id, closedById: this.userId, countedAmount: this.countedAmount })
+    this.api.closeCash({ sessionId: this.activeSession()!.id, countedAmount: this.countedAmount })
       .subscribe({ next: (s) => { this.notice(`Caisse clôturée. Écart : ${s.varianceAmount ?? 0}`); this.refresh(); }, error: (e) => this.notice(e.error?.message ?? 'Clôture impossible.', true) });
   }
   private notice(value: string, error = false) { this.message.set(value); this.isError.set(error); }

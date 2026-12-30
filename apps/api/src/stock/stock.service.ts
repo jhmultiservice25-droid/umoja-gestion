@@ -23,7 +23,7 @@ export class StockService {
     });
   }
 
-  async adjust(organizationId: string, dto: AdjustStockDto) {
+  async adjust(organizationId: string, dto: AdjustStockDto, userId: string) {
     return this.prisma.$transaction(async (tx) => {
       const balance = await tx.inventoryBalance.findFirst({
         where: { organizationId, siteId: dto.siteId, productId: dto.productId },
@@ -48,7 +48,7 @@ export class StockService {
         data: {
           organizationId, siteId: dto.siteId, productId: dto.productId,
           type: dto.quantityDelta > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT',
-          quantity: dto.quantityDelta, reason: dto.reason, reference: dto.reference,
+          quantity: dto.quantityDelta, reason: dto.reason, reference: dto.reference, createdById: userId,
         },
       });
     }, { isolationLevel: 'Serializable' });
