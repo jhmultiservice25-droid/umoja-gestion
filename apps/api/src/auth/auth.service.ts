@@ -5,6 +5,8 @@ import { RegisterDto } from './dto/register.dto';
 import { hashPassword, verifyPassword } from './password';
 import { signAccessToken } from './token';
 
+const DUMMY_PASSWORD_HASH = 'scrypt$16384$8$1$dW1vamEtYXV0aC1kdW1teSE$xprr9_U3ur3LF2HTrEOv2WIBzj_4yzZLtmRMiG3iDHR93Jls59d34GFNt33QZ-o58E2vEKB4BEAa0BLx0KIlRA';
+
 @Injectable()
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
@@ -29,7 +31,7 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email.trim().toLowerCase() } });
-    const valid = user ? await verifyPassword(dto.password, user.passwordHash) : false;
+    const valid = await verifyPassword(dto.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid || !user.isActive) throw new UnauthorizedException('Identifiants incorrects.');
     const memberships = await this.prisma.membership.findMany({
       where: { userId: user.id, isActive: true, organization: { isActive: true } },
