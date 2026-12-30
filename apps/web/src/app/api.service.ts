@@ -17,7 +17,6 @@ export interface Sale {
   items: Array<{ productName: string; quantity: string | number; lineTotal: string | number }>;
 }
 
-@Injectable({ providedIn: 'root' })
 export interface AuthResponse {
   accessToken: string;
   tokenType: 'Bearer';
@@ -26,6 +25,7 @@ export interface AuthResponse {
   organizations: Array<{ id: string; name: string; slug: string; role: string }>;
 }
 
+@Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api';
