@@ -4,10 +4,10 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
   if (!process.env.JWT_ACCESS_SECRET || process.env.JWT_ACCESS_SECRET.length < 32) {
     throw new Error('JWT_ACCESS_SECRET doit être configuré avec au moins 32 caractères.');
   }
-  const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   app.enableCors({
     origin: process.env.WEB_ORIGIN?.split(',') ?? ['http://localhost:4200'],
