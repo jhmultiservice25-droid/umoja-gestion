@@ -46,6 +46,9 @@ export class ApiService {
   login(body: { email: string; password: string }) {
     return this.http.post<AuthResponse>(`${this.baseUrl}/auth/login`, body);
   }
+  register(body: { email: string; password: string; displayName: string; organizationName: string; organizationSlug: string }) {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/register`, body);
+  }
   logout() {
     return this.http.post(`${this.baseUrl}/auth/logout`, {}, { headers: this.headers });
   }
