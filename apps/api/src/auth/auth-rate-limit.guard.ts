@@ -35,7 +35,7 @@ export class AuthRateLimitGuard implements CanActivate {
     if (!current || current.resetAt <= now) {
       AuthRateLimitGuard.attempts.set(key, { count: 1, resetAt: now + windowMs });
     } else if (current.count >= limit) {
-      throw new TooManyRequestsException('Trop de tentatives. Réessayez plus tard.', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException('Trop de tentatives. Réessayez plus tard.', HttpStatus.TOO_MANY_REQUESTS);
     } else {
       current.count += 1;
     }
